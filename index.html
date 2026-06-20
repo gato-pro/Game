@@ -5,28 +5,85 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flappy Face</title>
     <link rel="stylesheet" href="css/style.css">
-
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
-
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/body-segmentation"></script>
 </head>
 <body>
+    <button id="pauseBtn" class="hidden">⏸</button>
 
-<button id="pauseBtn">⏸</button>
+    <div id="uiOverlay" class="overlay">
+        <div id="homeScreen" class="screen active">
+            <h1>Flappy Face</h1>
+            <p>Choose your character and jump into the adventure.</p>
+            <button id="playBtn">Play</button>
+            <button id="charactersBtn">Characters</button>
+            <button id="settingsBtn">Settings</button>
+        </div>
 
-<canvas id="gameCanvas"></canvas>
+        <div id="charactersScreen" class="screen">
+            <button id="backFromCharactersBtn" class="back-btn">Back</button>
+            <button id="createCharacterBtn">Create Character</button>
+            <div id="characterList"></div>
+        </div>
 
-<script src="js/game.js"></script>
-<script src="js/face.js"></script>
+        <div id="settingsScreen" class="screen">
+            <button id="backFromSettingsBtn" class="back-btn">Back</button>
+            <h2>Settings</h2>
+            <label class="setting-row">
+                <span>Sound</span>
+                <input type="checkbox" id="soundToggle" data-setting="sound">
+            </label>
+            <label class="setting-row">
+                <span>Music</span>
+                <input type="checkbox" id="musicToggle" data-setting="music">
+            </label>
+            <label class="setting-row">
+                <span>FPS Counter</span>
+                <input type="checkbox" id="fpsToggle" data-setting="fpsCounter">
+            </label>
+            <label class="setting-row">
+                <span>Performance Mode</span>
+                <select id="performanceMode" data-setting="performanceMode">
+                    <option value="Balanced">Balanced</option>
+                    <option value="Low">Low</option>
+                </select>
+            </label>
+        </div>
 
-<input type="file" id="imageUpload" accept="image/*">
+        <div id="pauseMenu" class="panel hidden">
+            <h2>Paused</h2>
+            <button id="resumeBtn">Resume</button>
+            <label class="setting-row">
+                <span>Sound</span>
+                <input type="checkbox" id="pauseSoundToggle" data-setting="sound">
+            </label>
+            <label class="setting-row">
+                <span>Music</span>
+                <input type="checkbox" id="pauseMusicToggle" data-setting="music">
+            </label>
+            <button id="mainMenuBtn">Main Menu</button>
+        </div>
 
-<div id="previewContainer">
-        <img id="facePreview"
-    width="100"
-    height="100">
-</div>
+        <div id="characterModal" class="panel hidden">
+            <h2>Create Character</h2>
+            <input type="text" id="characterNameInput" placeholder="Character name">
+            <div class="modal-actions">
+                <button id="uploadCharacterBtn">Upload Image</button>
+                <button id="selfieCharacterBtn">Take Selfie</button>
+            </div>
+            <img id="characterPreview" alt="Character preview">
+            <div class="modal-actions">
+                <button id="saveCharacterBtn">Save</button>
+                <button id="cancelCharacterBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
 
-<canvas id="gameCanvas"></canvas>
+    <input type="file" id="characterImageInput" accept="image/*" hidden>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script src="js/game.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/characters.js"></script>
+    <script src="js/ui.js"></script>
 </body>
 </html>

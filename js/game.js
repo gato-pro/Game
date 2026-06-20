@@ -1,14 +1,10 @@
-let playerImage = null;
-
-const uploadInput = document.getElementById("imageUpload");
-const preview = document.getElementById("facePreview");
-
-let segmenter;
-
-
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+
+let animationFrameId = null;
+let isGameStarted = false;
+let currentAvatarImage = null;
+let currentAvatarSrc = null;
 
 function resizeCanvas() {
     canvas.width = window.innerWidth;
@@ -40,6 +36,9 @@ let gameOver = false;
 let paused = false;
 
 function jump() {
+    if (!isGameStarted) {
+        return;
+    }
 
     if (gameOver) {
         restartGame();
@@ -59,19 +58,21 @@ window.addEventListener("touchstart", (e) => {
 });
 
 window.addEventListener("keydown", (e) => {
-
     if (e.code === "Space") {
         e.preventDefault();
         jump();
     }
 
     if (e.code === "KeyP") {
-        paused = !paused;
+        if (paused) {
+            resumeGame();
+        } else {
+            pauseGame();
+        }
     }
 });
 
 function createPipe() {
-
     const topHeight =
         Math.random() * (canvas.height - pipeGap - 200) + 100;
 
@@ -83,7 +84,6 @@ function createPipe() {
 }
 
 function checkCollision(pipe) {
-
     const playerLeft = player.x;
     const playerRight = player.x + player.width;
     const playerTop = player.y;
@@ -106,8 +106,7 @@ function checkCollision(pipe) {
 }
 
 function update() {
-
-    if (paused || gameOver) return;
+    if (paused || gameOver || !isGameStarted) return;
 
     player.velocity += player.gravity;
     player.y += player.velocity;
@@ -128,7 +127,6 @@ function update() {
     }
 
     for (let i = pipes.length - 1; i >= 0; i--) {
-
         const pipe = pipes[i];
 
         pipe.x -= pipeSpeed;
@@ -148,37 +146,39 @@ function update() {
     }
 }
 
-function draw() {
+function syncPlayerAvatar() {
+    const selectedCharacter = typeof getSelectedCharacter === 'function' ? getSelectedCharacter() : null;
+    const nextSrc = selectedCharacter && selectedCharacter.imageData ? selectedCharacter.imageData : null;
 
+    if (nextSrc !== currentAvatarSrc) {
+        currentAvatarSrc = nextSrc;
+        currentAvatarImage = null;
+
+        if (nextSrc) {
+            const image = new Image();
+            image.src = nextSrc;
+            currentAvatarImage = image;
+        }
+    }
+}
+
+function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     for (const pipe of pipes) {
-
         ctx.fillStyle = "green";
-
-        ctx.fillRect(
-            pipe.x,
-            0,
-            pipeWidth,
-            pipe.topHeight
-        );
-
-        ctx.fillRect(
-            pipe.x,
-            pipe.topHeight + pipeGap,
-            pipeWidth,
-            canvas.height
-        );
+        ctx.fillRect(pipe.x, 0, pipeWidth, pipe.topHeight);
+        ctx.fillRect(pipe.x, pipe.topHeight + pipeGap, pipeWidth, canvas.height);
     }
 
-    ctx.fillStyle = "orange";
+    syncPlayerAvatar();
 
-    ctx.fillRect(
-        player.x,
-        player.y,
-        player.width,
-        player.height
-    );
+    if (currentAvatarImage && currentAvatarImage.complete) {
+        ctx.drawImage(currentAvatarImage, player.x, player.y, player.width, player.height);
+    } else {
+        ctx.fillStyle = "orange";
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+    }
 
     ctx.fillStyle = "white";
     ctx.font = "32px Arial";
@@ -186,53 +186,63 @@ function draw() {
 
     if (paused) {
         ctx.font = "48px Arial";
-        ctx.fillText(
-            "PAUSED",
-            canvas.width / 2 - 100,
-            canvas.height / 2
-        );
+        ctx.fillText("PAUSED", canvas.width / 2 - 100, canvas.height / 2);
     }
 
     if (gameOver) {
         ctx.font = "48px Arial";
-        ctx.fillText(
-            "GAME OVER",
-            canvas.width / 2 - 150,
-            canvas.height / 2
-        );
+        ctx.fillText("GAME OVER", canvas.width / 2 - 150, canvas.height / 2);
 
         ctx.font = "28px Arial";
-        ctx.fillText(
-            "Press Space or Click to Restart",
-            canvas.width / 2 - 190,
-            canvas.height / 2 + 50
-        );
+        ctx.fillText("Press Space or Click to Restart", canvas.width / 2 - 190, canvas.height / 2 + 50);
     }
 }
 
 function restartGame() {
-
     player.y = 300;
     player.velocity = 0;
-
     pipes.length = 0;
-
     score = 0;
     pipeTimer = 0;
     gameOver = false;
+    paused = false;
+}
+
+function startGame() {
+    isGameStarted = true;
+    paused = false;
+    restartGame();
+    if (animationFrameId === null) {
+        gameLoop();
+    }
+}
+
+function pauseGame() {
+    paused = true;
+}
+
+function resumeGame() {
+    paused = false;
+}
+
+function stopGame() {
+    isGameStarted = false;
+    paused = false;
+    gameOver = false;
+    pipes.length = 0;
+    score = 0;
+    pipeTimer = 0;
+    player.y = 300;
+    player.velocity = 0;
 }
 
 function gameLoop() {
     update();
     draw();
-    requestAnimationFrame(gameLoop);
+    animationFrameId = requestAnimationFrame(gameLoop);
 }
 
-gameLoop();
-
-
-const pauseBtn = document.getElementById("pauseBtn");
-
-pauseBtn.addEventListener("click", () => {
-    paused = !paused;
-});
+window.startGame = startGame;
+window.pauseGame = pauseGame;
+window.resumeGame = resumeGame;
+window.stopGame = stopGame;
